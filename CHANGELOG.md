@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.0.1] - 2026-12-03
+
+### Changed
+
+- README: the GetConnector `T4E_HelloID_Target_Users` has no default filter, because the actions and the import scripts need all users
+
 ## [5.0.0] - 2026-11-17
 
 This is a breaking release: the account reference, the correlation field and the GetConnector have changed. Upgrade with a clean go-live of the connector, see [MIGRATION.md](./MIGRATION.md).
