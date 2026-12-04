@@ -37,6 +37,7 @@
     - [Comma or semicolon in values](#comma-or-semicolon-in-values)
     - [Create / correlate](#create--correlate)
     - [Update](#update)
+    - [Collaboration users (meewerkgebruikers)](#collaboration-users-meewerkgebruikers)
     - [Reconciliation](#reconciliation)
     - [Import](#import)
     - [Permissions](#permissions)
@@ -79,7 +80,7 @@ https://raw.githubusercontent.com/Tools4everBV/HelloID-Conn-Prov-Target-AFAS-Pro
 
 - HelloID Provisioning agent (cloud or on-prem).
 - **AFAS GetConnector** `T4E_HelloID_Target_Users`:<br>
-  Import [Tools4ever - HelloID - T4E_HelloID_Target_Users.gcn](./Tools4ever%20-%20HelloID%20-%20T4E_HelloID_Target_Users.gcn) into the AFAS Profit environment. The scripts use the fields `EmId`, `BcCo`, `UsId`, `Nm`, `EmAd`, `Upn`, `Site`, `Bl` and the permission fields `InSi`, `Awin`, `OcUs`, `PoMa` and `AcUs`. When the GetConnector is changed, these fields must remain available.
+  Import [Tools4ever - HelloID - T4E_HelloID_Target_Users.gcn](./Tools4ever%20-%20HelloID%20-%20T4E_HelloID_Target_Users.gcn) into the AFAS Profit environment. The scripts use the fields `EmId`, `BcCo`, `UsId`, `Nm`, `EmAd`, `Upn`, `XOEA`, `Site`, `Bl` and the permission fields `InSi`, `Awin`, `OcUs`, `PoMa` and `AcUs`. When the GetConnector is changed, these fields must remain available.
 - **AFAS update connector** `KnUser`:<br>
   The built-in Profit update connector that is used to create and update users.
 - **AFAS App Connector**:<br>
@@ -99,6 +100,7 @@ The following settings are required to connect to the API.
 | Update User ID after correlation                   | When toggled, the User ID (`UsId`) is changed to the mapped value when it differs, only in the update that directly follows the correlation. **This is not advised, as it can break links in AFAS. Consult AFAS first.** | No        |
 | Create user when Medewerker has no User ID         | When toggled, the create action creates a new AFAS user when the correlated employee has no User ID. When not toggled, the create action fails for such an employee (correlate only).                                    | No        |
 | Behavior on disable during a reconciliation action | A disable triggered by reconciliation always blocks the user and disables OutSite. Choose whether groups are kept (default) or removed. See [Reconciliation](#reconciliation).                                           | Yes       |
+| Participant number (AFAS Online)                   | The participant number (deelnemersnummer) of the AFAS Online environment. When filled, collaboration users are protected. See [Collaboration users](#collaboration-users-meewerkgebruikers).                             | No        |
 
 #### Scope
 
@@ -132,6 +134,7 @@ The field mapping can be imported by using the [_fieldMapping.json_](./fieldMapp
 | `EmAd` | Create, Update, Delete  | Business e-mail address during employment and the value after employment                 |
 | `Upn`  | Create, Update, Delete  | Login name / UPN during employment and the value after employment                        |
 | `UsId` | Create, Update          | AFAS user ID; only changed by update when `Update User ID after correlation` is toggled  |
+| `XOEA` | Create, Update, Delete  | Different e-mail address (afwijkend e-mailadres) for the Profit agenda synchronization with Exchange |
 | `BcCo` | Create, Update          | Person number and account reference; filled by the scripts from AFAS, not by the mapping |
 | `Site` | Enable, Disable, Delete | OutSite. `EmAd` is required to enable OutSite                                            |
 | `MtCd` | Enable, Disable, Delete | AFAS mutation code that sets the block status and group behavior                         |
@@ -188,7 +191,11 @@ The create action searches the employee by `EmId` with a non-empty `BcCo`. When 
 
 ### Update
 
-The update action only sends the changed fields. An empty (`""`) or `null` mapped value clears the field in AFAS. `UsId` cannot be cleared.
+The update action only sends the changed fields. An empty (`""`) or `null` mapped value clears the field in AFAS. `UsId` cannot be cleared. A mapped field that is not in the GetConnector is not compared and not updated.
+
+### Collaboration users (meewerkgebruikers)
+
+A collaboration user has a user ID that starts with the participant number of another AFAS environment, for example of an accountant. Its e-mail address can only be changed in that other environment. Collaboration users are usually filtered out in the source connector. When they are in scope on purpose, for example to manage InSite or the block status, fill the setting `Participant number (AFAS Online)`. For a user whose `UsId` does not start with this number (the part before the dot), the account actions do not change `EmAd`, `Upn`, `UsId` and `XOEA`. Other fields, such as the block status and OutSite, and the permissions work as usual.
 
 ### Reconciliation
 
@@ -202,13 +209,15 @@ The update action only sends the changed fields. An empty (`""`) or `null` mappe
 
 ### Import
 
-The account entitlement import is used for reconciliation, entitlement import and rule mining. It returns every user in the GetConnector with a person number (`BcCo`) and a UPN (`Upn`). A user without a UPN is not an account, because both field mappings clear `Upn` on delete. When the delete mapping is changed, the import filter must match the end state of the delete action. `Enabled` is the opposite of the block status (`Bl`).
+The account entitlement import is used for reconciliation, entitlement import and rule mining. It returns every user in the GetConnector with a person number (`BcCo`) and a user ID (`UsId`), also when the UPN is empty. An existing AFAS user without a UPN, for example of a new employee, can therefore be linked with the entitlement import. `Enabled` is the opposite of the block status (`Bl`).
+
+A user that was deleted by HelloID stays in AFAS and is returned by the import as well: blocked with the default field mapping, not blocked with option 2. Reconciliation supports disable only (see [Reconciliation](#reconciliation)).
 
 ### Permissions
 
 The permission reference is the AFAS field name: `InSi` (InSite), `Awin` (Profit Windows), `OcUs` (collaboration license), `PoMa` (AFAS Online Portal administrator) and `AcUs` (AFAS Accept).
 
-The permission import uses the same filter as the account import: only users with a person number (`BcCo`) and a UPN (`Upn`) are returned. Grant and revoke look up the user on `BcCo` only. A user without a UPN can therefore have `InSi` active in AFAS without showing up in the permission import, while a grant reports the permission as already granted. Such a user cannot log in to InSite, because there is no UPN to match on. Once the account is granted or updated and `Upn` is filled, the next permission import returns the permission.
+The permission import uses the same filter as the account import: every user with a person number (`BcCo`) and a user ID (`UsId`) is returned. Grant and revoke look up the user on `BcCo` only. A user without a UPN cannot log in to InSite, because there is no UPN to match on.
 
 > [!IMPORTANT]
 > AFAS only allows `Awin` while `InSi` is active. Granting `Awin` fails while `InSi` is not active, and revoking `InSi` fails while `Awin` is active. Make sure that the business rules grant `InSi` whenever they grant `Awin`.
