@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.1.0] - 2026-12-04
+
+### Added
+
+- Added optional configuration setting `MemberId` (participant number). When filled, the account actions do not change `EmAd`, `Upn`, `UsId` and `XOEA` of collaboration users (meewerkgebruikers), whose user ID starts with another participant number
+- Added `XOEA` (different e-mail address for the Profit agenda synchronization with Exchange) to both field mappings and to the GetConnector `T4E_HelloID_Target_Users`
+
+### Changed
+
+- The account and permission imports return every user with a person number and a user ID, also without a UPN, so an existing AFAS user without a UPN can be linked with the entitlement import
+
 ## [5.0.1] - 2026-12-03
 
 ### Changed

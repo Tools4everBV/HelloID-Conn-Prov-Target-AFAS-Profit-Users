@@ -104,6 +104,32 @@
       ]
     },
     {
+      "Name": "XOEA",
+      "Description": "Alternative e-mail address for Exchange. Used by the Profit agenda synchronization with Exchange to find the mailbox of the user. Only needed when this synchronization is used.",
+      "Type": "Text",
+      "MappingActions": [
+        {
+          "MapForActions": [
+            "Create",
+            "Update"
+          ],
+          "MappingMode": "Complex",
+          "Value": "\"function getBusinessEmail() {\\r\\n    let mail = '';\\r\\n\\r\\n    if (typeof Person.Accounts.MicrosoftActiveDirectory.mail !== 'undefined' && Person.Accounts.MicrosoftActiveDirectory.mail) {\\r\\n        mail = Person.Accounts.MicrosoftActiveDirectory.mail;\\r\\n    }\\r\\n\\r\\n    return mail;\\r\\n}\\r\\n\\r\\ngetBusinessEmail();\"",
+          "UsedInNotifications": false,
+          "StoreInAccountData": true
+        },
+        {
+          "MapForActions": [
+            "Delete"
+          ],
+          "MappingMode": "Fixed",
+          "Value": "\"\"",
+          "UsedInNotifications": false,
+          "StoreInAccountData": false
+        }
+      ]
+    },
+    {
       "Name": "Site",
       "Description": "OutSite. EmAd is required for OutSite to be enabled. If EmAd is empty, OutSite cannot be enabled.",
       "Type": "Text",

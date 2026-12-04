@@ -144,8 +144,18 @@ try {
                 MtCd = 1 # Import without changing the block status
             }
 
+            # A collaboration user (meewerkgebruiker) has a UsId with the participant number of another AFAS environment. Its e-mail, UPN and UsId are managed there.
+            $protectedFields = @()
+            $memberId = ([string]$actionContext.Configuration.MemberId).Trim()
+            if (-not [string]::IsNullOrEmpty($memberId) -and ([string]$correlatedAccount.UsId).Split('.')[0] -ne $memberId) {
+                $protectedFields = @('EmAd', 'Upn', 'UsId', 'XOEA')
+                Write-Information "AFAS user [$($correlatedAccount.UsId)] does not start with participant number [$memberId] and is treated as a collaboration user. Fields [$($protectedFields -join ', ')] are not updated."
+            }
+
             foreach ($property in $actionContext.Data.PSObject.Properties) {
-                $fieldsToUpdate[$property.Name] = $property.Value
+                if ($property.Name -notin $protectedFields) {
+                    $fieldsToUpdate[$property.Name] = $property.Value
+                }
             }
 
             $updateAccount = [PSCustomObject]@{
