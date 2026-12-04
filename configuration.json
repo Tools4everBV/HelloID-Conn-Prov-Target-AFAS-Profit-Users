@@ -94,5 +94,16 @@
       ],
       "required": true
     }
+  },
+  {
+    "key": "MemberId",
+    "type": "input",
+    "defaultValue": "",
+    "templateOptions": {
+      "label": "Participant number (AFAS Online)",
+      "placeholder": "12345",
+      "description": "Optional. The participant number (deelnemersnummer) of this AFAS Online environment. When filled, users whose User ID does not start with this number (collaboration users) are not updated on e-mail, UPN, User ID and XOEA. Leave empty to update all users.",
+      "required": false
+    }
   }
 ]

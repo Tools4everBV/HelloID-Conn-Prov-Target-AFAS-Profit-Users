@@ -175,10 +175,23 @@ try {
 
         $outputContext.PreviousData = $correlatedAccount | Select-Object -Property $outputContext.Data.PSObject.Properties.Name
 
+        # A collaboration user (meewerkgebruiker) has a UsId with the participant number of another AFAS environment. Its e-mail, UPN and UsId are managed there.
+        $protectedFields = @()
+        $memberId = ([string]$actionContext.Configuration.MemberId).Trim()
+        if (-not [string]::IsNullOrEmpty($memberId) -and $currentUsId.Split('.')[0] -ne $memberId) {
+            $protectedFields = @('EmAd', 'Upn', 'UsId', 'XOEA')
+            Write-Information "AFAS user [$currentUsId] does not start with participant number [$memberId] and is treated as a collaboration user. Fields [$($protectedFields -join ', ')] are not updated."
+            foreach ($field in $protectedFields) {
+                if ($outputContext.Data.PSObject.Properties.Name -contains $field -and $null -ne $correlatedAccount.PSObject.Properties[$field]) {
+                    $outputContext.Data.$field = $correlatedAccount.$field
+                }
+            }
+        }
+
         # Compare only mapped values, normalized to avoid type-based changes and mutation of input data.
         # An empty or null mapped value clears the field in AFAS. UsId cannot be cleared.
         $mappedProperties = @($actionContext.Data.PSObject.Properties | Where-Object {
-                $_.Name -ne 'BcCo' -and ($updateUserIdEnabled -or $_.Name -ne 'UsId') -and
+                $_.Name -ne 'BcCo' -and $_.Name -notin $protectedFields -and ($updateUserIdEnabled -or $_.Name -ne 'UsId') -and
                 $null -ne $correlatedAccount.PSObject.Properties[$_.Name] -and
                 -not ($_.Name -eq 'UsId' -and [string]::IsNullOrEmpty([string]$_.Value))
             } | ForEach-Object {
